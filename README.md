@@ -89,11 +89,11 @@ This prints a link for each app. The SignWell link asks for the Sender's SignWel
 pnpm check alice
 ```
 
-This makes one read-only call to each app:
+This makes one read-only call to each app and checks that the response has the shape the agent expects:
 
 ```
-pass  SignWell (signwell_get_me)
-pass  HubSpot (hubspot_deals_search)
+pass  SignWell (signwell_get_me): fields: ...
+pass  HubSpot (hubspot_deals_search): 1 Deal(s) returned
 ```
 
 **5. Run the app**

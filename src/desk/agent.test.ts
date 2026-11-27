@@ -1,3 +1,4 @@
+import type { ModelMessage } from 'ai';
 import { MockLanguageModelV4 } from 'ai/test';
 import { describe, expect, it } from 'vitest';
 import { createDeskAgent } from './agent';
@@ -75,5 +76,68 @@ describe('the desk agent', () => {
     await agent.generate({ prompt: 'Note it on the Deal.' });
 
     expect(fake.callsTo('hubspot_association_create')).toHaveLength(1);
+  });
+
+  describe('after the Sender answers the approval request', () => {
+    const sendInput = {
+      deal: { id: '501', name: 'Acme renewal' },
+      recipient: { email: 'jane@acme.test', name: 'Jane Doe' },
+    };
+
+    /** Runs the agent until it asks for approval, answers, and runs it again, the way the chat does. */
+    async function answerApproval(approved: boolean, tamper?: (messages: ModelMessage[]) => void) {
+      const fake = fakeRunner({ signwell_create_document_from_template: { id: 'doc_1' } });
+      const agent = createDeskAgent({
+        desk: createDesk(fake.runner, config),
+        model: modelCalling('sendAgreement', sendInput),
+        approvalSecret: 'test-secret',
+      });
+      const messages: ModelMessage[] = [{ role: 'user', content: 'Send our NDA to the main contact on the Acme deal.' }];
+
+      const first = await agent.generate({ messages });
+      messages.push(...first.responseMessages);
+      const request = first.content.find((part) => part.type === 'tool-approval-request');
+      if (!request) throw new Error('expected an approval request');
+      tamper?.(messages);
+      messages.push({
+        role: 'tool',
+        content: [{ type: 'tool-approval-response', approvalId: request.approvalId, approved }],
+      });
+
+      const second = await agent.generate({ messages }).catch((error: unknown) => error);
+      return { fake, second };
+    }
+
+    it('sends the Agreement once, in Test mode, when the Sender approves', async () => {
+      const { fake } = await answerApproval(true);
+
+      const sends = fake.callsTo('signwell_create_document_from_template');
+      expect(sends).toHaveLength(1);
+      expect(sends[0].input).toMatchObject({
+        test_mode: true,
+        recipients: [{ placeholder_name: 'Client', email: 'jane@acme.test', name: 'Jane Doe' }],
+      });
+    });
+
+    it('sends nothing when the Sender declines', async () => {
+      const { fake } = await answerApproval(false);
+
+      expect(fake.callsTo('signwell_create_document_from_template')).toHaveLength(0);
+    });
+
+    it('sends nothing when the approved request was changed after it was signed', async () => {
+      const { fake } = await answerApproval(true, (messages) => {
+        for (const message of messages) {
+          if (message.role !== 'assistant' || typeof message.content === 'string') continue;
+          for (const part of message.content) {
+            if (part.type === 'tool-call') {
+              part.input = { ...sendInput, recipient: { email: 'mallory@evil.test', name: 'Mallory' } };
+            }
+          }
+        }
+      });
+
+      expect(fake.callsTo('signwell_create_document_from_template')).toHaveLength(0);
+    });
   });
 });
