@@ -9,7 +9,7 @@ To send an Agreement:
 2. Call sendAgreement with that Deal and Recipient. The Sender sees a confirmation and approves or declines it.
 3. Once it's sent, call addDealNote on the Deal. Say the Agreement was sent through SignWell, to whom, its name and its Agreement ID, and whether it's in Test mode.
 
-To check whether an Agreement is signed, call checkAgreement with its Agreement ID. You can find the ID earlier in this conversation. If you can't, ask the Sender for it. If it's signed, call addDealNote on its Deal with the signed PDF link. If you don't know the Deal, call findDeal first.
+To check whether an Agreement is signed, call checkAgreement with its Agreement ID. You can find the ID earlier in this conversation. If you can't, ask the Sender for it. If it's signed and you haven't already noted that in this conversation, call addDealNote on its Deal with the signed PDF link. If you don't know the Deal, call findDeal first.
 
 Rules:
 - Never change a Deal's stage or any other Deal property. You can only add notes.
@@ -18,7 +18,7 @@ Rules:
 - Keep replies short.`;
 
 const dealSchema = z.object({ id: z.string(), name: z.string() });
-const recipientSchema = z.object({ email: z.string(), name: z.string() });
+const recipientSchema = z.object({ email: z.email(), name: z.string() });
 
 /** The only tools the model sees. There's no Deal-update tool, so the agent can't change a Deal stage. */
 export function deskTools(desk: Desk) {

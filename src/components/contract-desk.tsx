@@ -120,7 +120,7 @@ function ConnectionStatus({ sender }: { sender: string }) {
 }
 
 function Chat({ sender, templateId, testMode }: { sender: string; templateId: string; testMode: boolean }) {
-  const { messages, sendMessage, addToolApprovalResponse, status } = useChat<DeskUIMessage>({
+  const { messages, sendMessage, addToolApprovalResponse, status, error } = useChat<DeskUIMessage>({
     transport: new DefaultChatTransport({ api: '/api/chat', body: { sender } }),
     // Once the Sender approves or declines, send the answer back so the agent carries on.
     sendAutomaticallyWhen: lastAssistantMessageIsCompleteWithApprovalResponses,
@@ -201,6 +201,7 @@ function Chat({ sender, templateId, testMode }: { sender: string; templateId: st
         </ConversationContent>
         <ConversationScrollButton />
       </Conversation>
+      {error && <p className="mb-2 text-sm text-destructive">{errorMessage(error)}</p>}
       <PromptInput
         className="mb-4"
         onSubmit={({ text }) => {
@@ -216,4 +217,13 @@ function Chat({ sender, templateId, testMode }: { sender: string; templateId: st
       </PromptInput>
     </>
   );
+}
+
+/** The chat route answers setup problems as JSON, such as {"error": "Set SIGNWELL_TEMPLATE_ID in .env"}. */
+function errorMessage(error: Error) {
+  try {
+    return (JSON.parse(error.message) as { error?: string }).error ?? error.message;
+  } catch {
+    return error.message;
+  }
 }

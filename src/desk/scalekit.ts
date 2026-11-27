@@ -21,12 +21,16 @@ async function connectedAccount(client: ScalekitClient, config: Config, sender: 
 
 export type ConnectionState = { connector: Connector; active: boolean };
 
-/** Whether each of the Sender's Connected accounts is ready to use. */
+/** Whether each of the Sender's Connected accounts is ready to use. Read-only: it never creates an account. */
 export async function connectionStates(client: ScalekitClient, config: Config, sender: string) {
   return Promise.all(
     connectors.map(async (connector): Promise<ConnectionState> => {
-      const account = await connectedAccount(client, config, sender, connector);
-      return { connector, active: account.status === ConnectorStatus.ACTIVE };
+      const { connectedAccounts } = await client.actions.listConnectedAccounts({
+        connectionName: config.connections[connector],
+        identifier: sender,
+      });
+      const active = connectedAccounts.some((a) => a.identifier === sender && a.status === ConnectorStatus.ACTIVE);
+      return { connector, active };
     }),
   );
 }

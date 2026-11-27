@@ -38,12 +38,18 @@ export function createDesk(runner: ToolRunner, config: DeskConfig) {
     async findDeal(dealName: string): Promise<{ deal: Deal; recipient: Recipient }> {
       const search = await runner.run('hubspot', 'hubspot_deals_search', {
         query: dealName,
-        limit: 1,
+        limit: 5,
         properties: ['dealname'],
       });
-      const [hit] = resultsOf(search);
-      if (!hit) throw new Error(`No Deal in HubSpot matches "${dealName}".`);
-      const deal: Deal = { id: str(hit.id), name: str(asObject(hit.properties).dealname) };
+      const deals = resultsOf(search).map((hit): Deal => ({ id: str(hit.id), name: str(asObject(hit.properties).dealname) }));
+      if (deals.length === 0) throw new Error(`No Deal in HubSpot matches "${dealName}".`);
+      const exact = deals.find((d) => d.name.toLowerCase() === dealName.trim().toLowerCase());
+      if (!exact && deals.length > 1) {
+        throw new Error(
+          `Several Deals match "${dealName}": ${deals.map((d) => d.name).join(', ')}. Ask the Sender which one.`,
+        );
+      }
+      const deal = exact ?? deals[0];
 
       const associations = await runner.run('hubspot', 'hubspot_record_associations_get', {
         object_type: 'deals',
@@ -55,7 +61,8 @@ export function createDesk(runner: ToolRunner, config: DeskConfig) {
       if (!firstContact) throw new Error(`The Deal "${deal.name}" has no associated contact.`);
 
       const contact = await runner.run('hubspot', 'hubspot_contact_get', {
-        contact_id: str(firstContact.toObjectId),
+        // HubSpot's v4 associations API calls it toObjectId; v3 calls it id.
+        contact_id: str(firstContact.toObjectId ?? firstContact.id),
         properties: 'email,firstname,lastname',
       });
       const props = asObject(asObject(contact).properties);
@@ -118,7 +125,9 @@ export function createDesk(runner: ToolRunner, config: DeskConfig) {
       const pdf = asObject(
         await runner.run('signwell', 'signwell_get_completed_pdf', { id: agreementId, url_only: true }),
       );
-      return { ...base, signed: true, signedPdfUrl: str(pdf.file_url) };
+      const signedPdfUrl = str(pdf.file_url);
+      if (!signedPdfUrl) throw new Error(`The Agreement is signed, but SignWell returned no signed PDF link.`);
+      return { ...base, signed: true, signedPdfUrl };
     },
   };
 }

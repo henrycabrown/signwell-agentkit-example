@@ -21,7 +21,13 @@ while (!states.every((s) => s.active)) {
     process.exit(1);
   }
   await new Promise((resolve) => setTimeout(resolve, 3000));
-  const next = await connectionStates(client, config, sender);
+  let next: typeof states;
+  try {
+    next = await connectionStates(client, config, sender);
+  } catch (error) {
+    console.warn(`Couldn't check the connections, retrying: ${error instanceof Error ? error.message : error}`);
+    continue;
+  }
   for (const s of next) {
     if (s.active && !states.find((prev) => prev.connector === s.connector)?.active) {
       console.log(`✓ ${s.connector} connected.`);

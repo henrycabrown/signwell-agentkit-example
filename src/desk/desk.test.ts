@@ -144,3 +144,46 @@ describe('checkAgreement', () => {
     expect(status.signed).toBe(true);
   });
 });
+
+describe('findDeal when the name is ambiguous', () => {
+  const twoAcmeDeals = {
+    results: [
+      { id: '502', properties: { dealname: 'Acme expansion' } },
+      { id: '501', properties: { dealname: 'Acme renewal' } },
+    ],
+  };
+
+  it('asks which Deal when several match and none matches exactly', async () => {
+    const fake = fakeRunner({ hubspot_deals_search: twoAcmeDeals });
+    const desk = createDesk(fake.runner, config);
+
+    await expect(desk.findDeal('Acme')).rejects.toThrow(/Acme expansion.*Acme renewal/);
+    expect(fake.callsTo('hubspot_record_associations_get')).toHaveLength(0);
+  });
+
+  it('takes the exact match when there is one', async () => {
+    const fake = fakeRunner({
+      hubspot_deals_search: twoAcmeDeals,
+      hubspot_record_associations_get: { results: [{ id: '901' }] },
+      hubspot_contact_get: jane,
+    });
+    const desk = createDesk(fake.runner, config);
+
+    const found = await desk.findDeal('acme renewal');
+
+    expect(found.deal).toEqual({ id: '501', name: 'Acme renewal' });
+    expect(fake.callsTo('hubspot_contact_get')[0].input).toMatchObject({ contact_id: '901' });
+  });
+});
+
+describe('checkAgreement without a PDF link', () => {
+  it('fails rather than report a signed Agreement with a blank link', async () => {
+    const fake = fakeRunner({
+      signwell_get_document: { id: 'doc_1', name: 'NDA', status: 'Completed' },
+      signwell_get_completed_pdf: {},
+    });
+    const desk = createDesk(fake.runner, config);
+
+    await expect(desk.checkAgreement('doc_1')).rejects.toThrow(/signed PDF/);
+  });
+});
