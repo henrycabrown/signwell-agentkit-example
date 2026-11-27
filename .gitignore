@@ -1,4 +1,9 @@
+# Internal notes and coding-agent files (next dev writes AGENTS.md on each run)
 HANDOFF.md
+AGENTS.md
+CLAUDE.md
+CLAUDE.local.md
+.claude/
 
 # See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
 
