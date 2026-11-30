@@ -31,6 +31,14 @@ Sender: Has Acme signed?
 Agent: Yes. Jane signed it. I added the signed PDF link to the Deal.
 ```
 
+The approval card, before anything is sent:
+
+![The Confirmation card showing the Recipient, Template and Deal, with Decline and Send Agreement buttons](docs/screenshots/confirm-send.png)
+
+The empty desk, with the Sender switcher and connection status:
+
+![The empty Contract Desk](docs/screenshots/empty-desk.png)
+
 | Step | AgentKit tool | Needs approval |
 |------|---------------|----------------|
 | Find the Deal and its first contact | `hubspot_deals_search`, `hubspot_record_associations_get`, `hubspot_contact_get` | No |
