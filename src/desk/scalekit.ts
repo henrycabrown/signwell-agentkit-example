@@ -9,14 +9,16 @@ export function scalekitClient(config: Config) {
   return new ScalekitClient(environmentUrl, clientId, clientSecret);
 }
 
-/** Gets the Sender's Connected account for one connector, creating it if needed. */
+/**
+ * Finds the Sender's Connected account for one connector. Read-only: getOrCreateConnectedAccount fails for
+ * SignWell (an API-key connector), and getAuthorizationLink creates the account itself.
+ */
 async function connectedAccount(client: ScalekitClient, config: Config, sender: string, connector: Connector) {
-  const { connectedAccount } = await client.actions.getOrCreateConnectedAccount({
+  const { connectedAccounts } = await client.actions.listConnectedAccounts({
     connectionName: config.connections[connector],
     identifier: sender,
   });
-  if (!connectedAccount) throw new Error(`Scalekit returned no ${connector} Connected account for ${sender}.`);
-  return connectedAccount;
+  return connectedAccounts.find((a) => a.identifier === sender);
 }
 
 export type ConnectionState = { connector: Connector; active: boolean };
@@ -37,7 +39,6 @@ export async function connectionStates(client: ScalekitClient, config: Config, s
 
 /** A link the Sender opens to connect one app: OAuth for HubSpot, an API key form for SignWell. */
 export async function authorizationLink(client: ScalekitClient, config: Config, sender: string, connector: Connector) {
-  await connectedAccount(client, config, sender, connector);
   const { link } = await client.actions.getAuthorizationLink({
     connectionName: config.connections[connector],
     identifier: sender,
@@ -53,7 +54,7 @@ export function scalekitRunner(client: ScalekitClient, config: Config, sender: s
       let connectedAccountId = accountIds.get(connector);
       if (!connectedAccountId) {
         const account = await connectedAccount(client, config, sender, connector);
-        if (account.status !== ConnectorStatus.ACTIVE) {
+        if (account?.status !== ConnectorStatus.ACTIVE) {
           throw new Error(`${sender} hasn't connected ${connector} yet. Connect it from the header, or run: pnpm connect ${sender}`);
         }
         connectedAccountId = account.id;
