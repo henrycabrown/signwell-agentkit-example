@@ -50,7 +50,7 @@ The email SignWell sends after you approve. In Test mode it goes to the Sender, 
 
 The agent never changes a Deal's stage. It has no tool that can.
 
-> **Check before you rely on it.** Finding the Deal, the approval card, and sending the Agreement are verified against real SignWell and HubSpot accounts. Adding Deal notes needs the HubSpot write scopes from [step 1](#1-create-the-scalekit-connections). They come from the Scalekit docs and a HubSpot error message, and haven't been confirmed against a live note, so see [Troubleshooting](#troubleshooting) if one is rejected. The "Has Acme signed?" flow follows the same tools but isn't covered by an automated test, so run it once yourself.
+> **To add Deal notes**, the HubSpot connection needs write scopes. Do this once: (1) use your own HubSpot app as in [step 1](#1-create-the-scalekit-connections), (2) add the scopes listed there to both the HubSpot app and the Scalekit connection, (3) run `pnpm connect <sender>` again so HubSpot grants them. Without these, the Agreement still sends but the note step fails.
 
 ## Prerequisites
 
