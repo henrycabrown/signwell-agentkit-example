@@ -105,7 +105,8 @@ Pick one:
 ./scripts/setup-env.sh
 ```
 
-**By hand.**
+<details>
+<summary><strong>By hand</strong></summary>
 
 ```bash
 cp .env.example .env
@@ -128,6 +129,8 @@ OPENAI_API_KEY=sk-...
 ```
 
 Each variable is explained in [`.env.example`](.env.example).
+
+</details>
 
 ### 5. Install
 
@@ -219,26 +222,54 @@ The tests drive the desk and the agent against a fake Scalekit runner and a mock
 
 ## Troubleshooting
 
-**`connection not found for the given key`**
+<details>
+<summary><code>connection not found for the given key</code></summary>
+
 The connection name in `.env` doesn't exist in the Scalekit environment your credentials belong to. Check that `SCALEKIT_ENVIRONMENT_URL`, the client ID and secret, and both connections come from the same environment, and that `SIGNWELL_CONNECTION_NAME` and `HUBSPOT_CONNECTION_NAME` match the names under **AgentKit → Connections** exactly.
 
-**HubSpot: `failed_to_exchange_token`, `invalid_client`, "missing or invalid client secret"**
+</details>
+
+<details>
+<summary>HubSpot: <code>failed_to_exchange_token</code>, <code>invalid_client</code>, "missing or invalid client secret"</summary>
+
 The HubSpot connection has credentials HubSpot rejects. Re-copy the Client ID and Secret from your HubSpot app's **Auth → Auth settings** with no stray spaces, and save. Then run `pnpm connect alice` for a fresh link.
 
-**Send fails: "missing a recipient for the Document Sender placeholder" or the `client` placeholder "isn't present in the template"**
+</details>
+
+<details>
+<summary>Send fails: "missing a recipient for the Document Sender placeholder" or the <code>client</code> placeholder "isn't present in the template"</summary>
+
 The Template doesn't match what the agent sends. It must have exactly one placeholder named `Client`, with every field assigned to it. Follow [Create the SignWell Template](#2-create-the-signwell-template). The Template ID stays the same after you edit it.
 
-**HubSpot: `MISSING_SCOPES` or "hasn't been granted all required scopes"**
+</details>
+
+<details>
+<summary>HubSpot: <code>MISSING_SCOPES</code> or "hasn't been granted all required scopes"</summary>
+
 Looking up Deals works, but writing a note needs a scope the connection doesn't have. Notes are the last step of each flow, so the Agreement still goes out. Add the scope named in the error to your HubSpot app (**Auth → Auth settings → Scopes**) and to the Scalekit connection's **Permissions**. The two lists must match exactly, or authorizing fails with `invalid_scope`. Then run `pnpm connect <sender>` again, because an existing authorization keeps its old scopes. If the connection isn't using your own HubSpot app, set one up as in [step 1](#1-create-the-scalekit-connections), because only an app you own lets you choose the scopes.
 
-**`pnpm connect` prints a link that doesn't work**
+</details>
+
+<details>
+<summary><code>pnpm connect</code> prints a link that doesn't work</summary>
+
 Links expire after a few minutes. Run `pnpm connect alice` again.
 
-**The signing email didn't arrive**
+</details>
+
+<details>
+<summary>The signing email didn't arrive</summary>
+
 Test mode emails can land in spam. The Agreement is still in your SignWell account, and `pnpm check` and the app header show the connections are fine.
 
-**`pnpm check` passes but the Deal isn't yours**
+</details>
+
+<details>
+<summary><code>pnpm check</code> passes but the Deal isn't yours</summary>
+
 The check only proves the call works. Open HubSpot and confirm the connected account is the one with your test Deal. Authorize again with the right account if not.
+
+</details>
 
 ## Learn more
 
