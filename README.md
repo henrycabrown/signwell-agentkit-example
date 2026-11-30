@@ -40,7 +40,7 @@ Agent: Yes. Jane signed it. I added the signed PDF link to the Deal.
 
 The agent never changes a Deal's stage. It has no tool that can.
 
-> **Check before you rely on it.** Finding the Deal, the approval card, and sending the Agreement are verified against real SignWell and HubSpot accounts. Adding Deal notes needs HubSpot write permissions that your connection may not grant (see [Troubleshooting](#troubleshooting)). The "Has Acme signed?" flow follows the same tools but isn't covered by an automated test, so run it once yourself.
+> **Check before you rely on it.** Finding the Deal, the approval card, and sending the Agreement are verified against real SignWell and HubSpot accounts. Adding Deal notes needs the HubSpot write scopes from [step 1](#1-create-the-scalekit-connections). They come from the Scalekit docs and haven't been confirmed against a live note, so see [Troubleshooting](#troubleshooting) if one is rejected. The "Has Acme signed?" flow follows the same tools but isn't covered by an automated test, so run it once yourself.
 
 ## Prerequisites
 
@@ -60,7 +60,13 @@ Everything in this step must come from the **same Scalekit environment**. The en
 1. In [app.scalekit.com](https://app.scalekit.com), select your environment, then go to **Developers → API Credentials**. Keep this page open: you need the Environment URL, Client ID and Client Secret.
 2. Go to **AgentKit → Connections → Create Connection**.
 3. Create a **SignWell** connection. SignWell uses an API key, so there's nothing else to configure.
-4. Create a **HubSpot** connection. If the page offers Scalekit's own credentials, use them so you don't register an OAuth app. Otherwise use your own HubSpot app (see [Troubleshooting](#troubleshooting) for scopes).
+4. Create a **HubSpot** connection with **your own HubSpot app**. Scalekit's shared credentials don't cover the write permission the agent needs to add Deal notes, so register your own:
+   1. Copy the connection's **redirect URI** from the Scalekit dashboard.
+   2. In your [HubSpot developer account](https://developers.hubspot.com), go to **Manage apps → Create app** and choose a **Public app**. Private apps don't work, because they have no OAuth flow.
+   3. Under **Auth → Auth settings**, paste the redirect URI, then add these scopes: `crm.objects.contacts.read`, `crm.objects.deals.read`, `crm.objects.contacts.write` and `crm.objects.deals.write`.
+   4. Copy the app's **Client ID** and **Client Secret** into the Scalekit connection. In **Permissions**, enter the same four scopes, separated by spaces, exactly as in your HubSpot app. Save.
+
+   If a Deal note still fails with `MISSING_SCOPES`, add the scope named in the error to both places and authorize again (see [Troubleshooting](#troubleshooting)).
 5. Note each connection's **name** exactly as shown. It defaults to something like `signwell` and `hubspot`, but yours can differ.
 
 ### 2. Create the SignWell Template
@@ -207,13 +213,13 @@ The tests drive the desk and the agent against a fake Scalekit runner and a mock
 The connection name in `.env` doesn't exist in the Scalekit environment your credentials belong to. Check that `SCALEKIT_ENVIRONMENT_URL`, the client ID and secret, and both connections come from the same environment, and that `SIGNWELL_CONNECTION_NAME` and `HUBSPOT_CONNECTION_NAME` match the names under **AgentKit → Connections** exactly.
 
 **HubSpot: `failed_to_exchange_token`, `invalid_client`, "missing or invalid client secret"**
-The HubSpot connection has credentials HubSpot rejects. If you're using your own HubSpot app, re-copy the Client ID and Secret from the app's **Auth → Auth settings** with no stray spaces. If Scalekit offers its own credentials for HubSpot, switch the connection to those and save. Then run `pnpm connect alice` for a fresh link.
+The HubSpot connection has credentials HubSpot rejects. Re-copy the Client ID and Secret from your HubSpot app's **Auth → Auth settings** with no stray spaces, and save. Then run `pnpm connect alice` for a fresh link.
 
 **Send fails: "missing a recipient for the Document Sender placeholder" or the `client` placeholder "isn't present in the template"**
 The Template doesn't match what the agent sends. It must have exactly one placeholder named `Client`, with every field assigned to it. Follow [Create the SignWell Template](#2-create-the-signwell-template). The Template ID stays the same after you edit it.
 
 **HubSpot: `MISSING_SCOPES` or "hasn't been granted all required scopes"**
-Looking up Deals works, but writing a note needs write permission the connection doesn't have. Notes are the last step of each flow, so the Agreement still goes out. To fix it, add the scopes named in the error to the connection's **Permissions** in the Scalekit dashboard (and to your HubSpot app, if it's your own), then have the Sender authorize HubSpot again, because an existing authorization keeps its old scopes. Don't copy scope names from elsewhere: use the ones HubSpot lists in the error.
+Looking up Deals works, but writing a note needs a scope the connection doesn't have. Notes are the last step of each flow, so the Agreement still goes out. Add the scope named in the error to your HubSpot app (**Auth → Auth settings → Scopes**) and to the Scalekit connection's **Permissions**. The two lists must match exactly, or authorizing fails with `invalid_scope`. Then run `pnpm connect <sender>` again, because an existing authorization keeps its old scopes. If your connection uses Scalekit's shared credentials, switch it to your own HubSpot app as in [step 1](#1-create-the-scalekit-connections).
 
 **`pnpm connect` prints a link that doesn't work**
 Links expire after a few minutes. Run `pnpm connect alice` again.
