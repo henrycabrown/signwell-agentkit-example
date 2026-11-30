@@ -126,5 +126,11 @@
   }
   html {
     @apply font-sans;
+    font-size: 17px;
+  }
+  @media (min-width: 1536px) {
+    html {
+      font-size: 18px;
+    }
   }
 }

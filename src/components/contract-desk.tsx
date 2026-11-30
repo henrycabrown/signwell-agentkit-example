@@ -45,7 +45,7 @@ export function ContractDesk({ senders, templateId, testMode }: Props) {
   const connections = useConnections(sender);
 
   return (
-    <div className="mx-auto flex h-dvh w-full max-w-3xl flex-col px-4 sm:px-6">
+    <div className="mx-auto flex h-dvh w-full max-w-6xl flex-col px-4 sm:px-8">
       <header className="flex flex-col gap-4 border-b py-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="space-y-1">
@@ -198,7 +198,7 @@ function Chat({ sender, templateId, testMode }: { sender: string; templateId: st
       <Conversation className="flex-1">
         <ConversationContent className="gap-6 px-1 py-6">
           {messages.length === 0 && (
-            <ConversationEmptyState className="mx-auto w-full max-w-md items-stretch">
+            <ConversationEmptyState className="mx-auto w-full max-w-xl items-stretch">
               <div className="space-y-1">
                 <h2 className="font-medium">Send an Agreement as {sender}</h2>
                 <p className="text-balance text-sm text-muted-foreground">
