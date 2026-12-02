@@ -51,6 +51,8 @@ A tool pack sits on top of the connections. You create one per agent role, and e
 - One definition serves every user, and each run's token is bound to one user and that user's connected accounts.
 - A read-only token on the same server limits a run to tools that change nothing.
 
+Scalekit enforces these limits, not SignWell. A SignWell API key carries the full permissions of the user who created it, so the tool pack and session token are what keep an agent scoped.
+
 ## Step 1: Create the connections
 
 In the Scalekit dashboard, go to AgentKit, then Connections, then Create Connection. Search for SignWell and click Create, then note the connection name. The examples use `signwell`.
@@ -87,7 +89,7 @@ const { link } = await actions.getAuthorizationLink({
 console.log('Send this link to the user:', link);
 ```
 
-The user opens the link and pastes their SignWell API key. To get one, they go to Settings, then API, and click Create Key, or use a key they already have. On team workspaces, only owners, admins and managers can create keys. They do this once. Check the result before you run an agent for them:
+The user opens the link and pastes their SignWell API key. They should create a dedicated key for this integration: in SignWell, go to Settings, then API, click Create Key, and give it a clear name such as "Scalekit." On team workspaces, only owners, admins and managers can create keys. They do this once. Check the result before you run an agent for them:
 
 ```ts
 const { connectedAccounts } = await actions.listConnectedAccounts({
